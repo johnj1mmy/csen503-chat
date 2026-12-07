@@ -1,0 +1,89 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg);
+  -webkit-font-smoothing: antialiased; min-height: 100vh;
+}
+
+.top { display: flex; align-items: center; gap: 14px; padding: 22px 32px 6px; }
+.top h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.live {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500;
+  color: var(--muted);
+}
+.live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+.live.on { color: var(--ink); }
+.live.on::before { background: var(--green); }
+.transport { font-size: 13px; font-weight: 600; color: var(--teal); background: var(--teal-soft); padding: 3px 10px; border-radius: 10px; }
+.transport:empty { display: none; }
+.mode { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--teal-soft); }
+.mode[hidden] { display: none; }
+.mode button {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--teal);
+  background: none; border: 0; border-radius: 9px; padding: 5px 12px; cursor: pointer;
+}
+.mode button[aria-pressed="true"] { background: var(--teal); color: #fff; cursor: default; }
+.mode button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.mode button:disabled:not([aria-pressed="true"]) { opacity: .5; cursor: wait; }
+.mode:not([hidden]) + .transport { display: none; }
+.mode-msg { font-size: 14px; color: var(--muted); }
+.uptime { margin-left: auto; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.layout {
+  display: grid; gap: 20px; padding: 16px 32px 32px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas: "network join" "stats stats";
+}
+
+/* ---------- network view (the centrepiece) ---------- */
+.network { grid-area: network; background: var(--surface); border-radius: 24px; position: relative; min-height: 360px; }
+#topology { width: 100%; height: 100%; max-height: 62vh; display: block; }
+.network-empty {
+  position: absolute; left: 0; right: 0; bottom: 22px; margin: 0;
+  text-align: center; color: var(--muted);
+}
+.server-box { fill: var(--teal); }
+.server-label { fill: #fff; font-size: 17px; font-weight: 600; text-anchor: middle; }
+.server-sub { fill: rgb(255 255 255 / 0.75); font-size: 12px; text-anchor: middle; }
+.edge { stroke: var(--line); stroke-width: 2; }
+.edge.hot { stroke: var(--teal); }
+.node-dot { stroke: var(--surface); stroke-width: 4; }
+.node-initial { font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: central; text-transform: uppercase; }
+.node-name { font-size: 14px; font-weight: 500; fill: var(--ink); text-anchor: middle; }
+.node-count { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.pulse { fill: var(--amber); }
+
+/* ---------- join panel ---------- */
+.join { grid-area: join; background: var(--surface); border-radius: 24px; padding: 24px; text-align: center; align-self: start; }
+.join h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.join-hint { margin: 6px 0 16px; color: var(--muted); font-size: 14px; }
+.qr { display: inline-block; padding: 10px; border-radius: 14px; border: 1.5px solid var(--line); }
+.qr img { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+.join-url { margin-top: 14px; font-size: 20px; font-weight: 600; word-break: break-all; font-variant-numeric: tabular-nums; }
+.other-urls { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* ---------- stats strip ---------- */
+.stats {
+  grid-area: stats; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--surface); border-radius: 24px; padding: 6px 0;
+}
+.stat { display: grid; gap: 2px; padding: 16px 22px; align-content: start; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat-label { font-size: 14px; color: var(--muted); }
+.stat-value { font-size: 36px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.stat-value small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 5px; }
+.stat-value small:only-of-type { margin: 0 4px; }
+.stat-note { font-size: 12px; color: var(--muted); }
+.spark { width: 100%; height: 28px; }
+.spark path { fill: none; stroke: var(--teal); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+@media (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat:nth-child(4) { border-left: 0; }
+}
+@media (max-width: 800px) {
+  /* narrow window: show the join code first, people need it before anything else */
+  .layout { grid-template-columns: 1fr; grid-template-areas: "join" "network" "stats"; padding: 12px; }
+  .top { padding: 16px 16px 0; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { border-left: 0 !important; }
+}

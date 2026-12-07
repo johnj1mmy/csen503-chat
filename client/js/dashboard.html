@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server dashboard · CSEN 503 Chat</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Chat server</h1>
+    <span id="live" class="live">Connecting…</span>
+    <div id="mode" class="mode" role="group" aria-label="Protocol" hidden>
+      <button type="button" data-mode="Http">HTTP</button>
+      <button type="button" data-mode="Https">HTTPS</button>
+    </div>
+    <span id="transport" class="transport"></span>
+    <span id="mode-msg" class="mode-msg" role="status"></span>
+    <span id="uptime" class="uptime"></span>
+  </header>
+
+  <main class="layout">
+    <!-- The network: this laptop in the middle, each connected device around it -->
+    <section class="network" aria-label="Connected devices">
+      <svg id="topology" viewBox="0 0 640 440" role="img" aria-labelledby="topo-title">
+        <title id="topo-title">Devices connected to the server</title>
+        <g id="edges"></g>
+        <g id="pulses"></g>
+        <g id="server-node" transform="translate(320 220)">
+          <rect x="-78" y="-34" width="156" height="68" rx="16" class="server-box"/>
+          <text y="-4" class="server-label">Server</text>
+          <text y="16" id="server-sub" class="server-sub">this laptop</text>
+        </g>
+        <g id="nodes"></g>
+      </svg>
+      <p id="network-empty" class="network-empty">No devices connected yet. Scan the code to join.</p>
+    </section>
+
+    <aside class="join">
+      <h2>Join from your phone</h2>
+      <p id="join-hint" class="join-hint">Same Wi-Fi as this laptop. Scan the code or type the address.</p>
+      <div id="qr" class="qr"></div>
+      <div id="join-url" class="join-url">…</div>
+      <div id="other-urls" class="other-urls"></div>
+    </aside>
+
+    <section class="stats" aria-label="Live statistics">
+      <div class="stat">
+        <span class="stat-label">Active connections</span>
+        <span class="stat-value" id="m-conn">0</span>
+        <span class="stat-note" id="m-proto">none</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Throughput</span>
+        <span class="stat-value"><span id="m-mps">0.0</span><small>msg/s</small></span>
+        <svg class="spark" id="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path id="spark-path"/></svg>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Data rate</span>
+        <span class="stat-value"><span id="m-bps">0</span><small>B/s</small></span>
+        <span class="stat-note">message text, 5 s average</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Round-trip time</span>
+        <span class="stat-value"><span id="m-lat">–</span><small>ms</small></span>
+        <span class="stat-note">send to ack, last 30 s</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Messages stored</span>
+        <span class="stat-value" id="m-total">0</span>
+        <span class="stat-note"><span id="m-bytes">0</span> since start</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Connects / disconnects</span>
+        <span class="stat-value"><span id="m-conns">0</span><small>/</small><span id="m-disc">0</span></span>
+        <span class="stat-note">since start</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/lib/qrcode.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
