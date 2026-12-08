@@ -1,0 +1,12 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); padding: 24px 32px; }
+.top { display: flex; align-items: center; gap: 16px; }
+.top h1 { margin: 0; font-size: 26px; font-weight: 600; flex: 1; }
+.top button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 10px 16px; background: var(--teal); color: #fff; cursor: pointer; }
+.lead { color: var(--muted); max-width: 70ch; }
+.wrap { background: var(--surface); border-radius: 20px; padding: 8px 16px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; }
+td:nth-child(n+5), th:nth-child(n+5) { text-align: right; }
+tbody tr:last-child td { border-bottom: 0; }

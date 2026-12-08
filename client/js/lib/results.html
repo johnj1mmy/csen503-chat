@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speed test results · CSEN 503 Chat</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/results.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Speed test results</h1>
+    <button id="copy" type="button">Copy table</button>
+  </header>
+  <p class="lead">Each row is one run of the speed test from a phone (open <b>/measure.html</b> on the phone). Times are send-to-ack round trips in milliseconds. Updates every 5 seconds.</p>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Phone user</th><th>Where</th><th>Protocol</th><th>Size (B)</th><th>Clients</th><th>n</th><th>Median</th><th>Mean</th><th>p95</th><th>Min</th><th>Max</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" class="lead">No results yet.</p>
+  </div>
+  <script src="js/results.js"></script>
+</body>
+</html>

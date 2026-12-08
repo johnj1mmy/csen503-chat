@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speed test · CSEN 503 Chat</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/setup.css">
+</head>
+<body>
+  <main class="setup">
+    <h1>Speed test</h1>
+    <p class="lead">Sends real chat messages from this phone and times how long each takes to be acknowledged by the server. Results are saved for the report.</p>
+
+    <section id="need-login" class="step hidden">
+      <p>Log in to the chat on this phone first.</p>
+      <a class="btn primary" href="/">Go to the chat</a>
+    </section>
+
+    <form id="measure-form" class="step hidden">
+      <p class="hint left">Connection: <b id="connection-info">…</b></p>
+      <label class="field">Where is this phone?
+        <input id="label" placeholder="e.g. next to the hotspot, 1 m" maxlength="60" required>
+      </label>
+      <label class="field">Message size
+        <select id="size">
+          <option value="64">64 bytes</option>
+          <option value="1024">1 KB</option>
+          <option value="4096">4 KB</option>
+        </select>
+      </label>
+      <label class="field">Messages to send
+        <input id="count" type="number" min="10" max="200" value="30">
+      </label>
+      <button id="run" class="btn primary" type="submit">Run test</button>
+      <p id="progress" class="hint"></p>
+    </form>
+
+    <section id="result" class="step hidden">
+      <h2>Result</h2>
+      <table class="stats"><tbody id="result-body"></tbody></table>
+      <p class="hint">Saved. All results are on <b>/results.html</b> on the laptop.</p>
+    </section>
+
+    <p class="hint"><a href="/">Back to chat</a></p>
+  </main>
+  <script type="module" src="js/measure.js"></script>
+</body>
+</html>
