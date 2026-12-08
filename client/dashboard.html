@@ -43,6 +43,12 @@
       <div id="qr" class="qr"></div>
       <div id="join-url" class="join-url">…</div>
       <div id="other-urls" class="other-urls"></div>
+
+      <div class="senders">
+        <h3>Most active</h3>
+        <ol id="top-senders"></ol>
+        <p id="top-empty" class="senders-empty">No messages yet.</p>
+      </div>
     </aside>
 
     <section class="stats" aria-label="Live statistics">
@@ -54,7 +60,8 @@
       <div class="stat">
         <span class="stat-label">Throughput</span>
         <span class="stat-value"><span id="m-mps">0.0</span><small>msg/s</small></span>
-        <svg class="spark" id="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path id="spark-path"/></svg>
+        <svg class="spark" id="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><g id="spark-bars"></g></svg>
+        <span class="stat-note">last 60 s · peak <span id="m-peak">0.0</span> msg/s</span>
       </div>
       <div class="stat">
         <span class="stat-label">Data rate</span>

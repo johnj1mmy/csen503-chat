@@ -7,7 +7,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const positions = new Map();
 const sentCount = new Map();
-const history = Array(60).fill(0);   // msg/s over the last minute, for the small chart
 let transport = "";
 
 
@@ -97,11 +96,40 @@ async function pulse(flow) {
 }
 
 
-function drawSparkline() {
-  const max = Math.max(1, ...history);
-  const step = 120 / 59;
-  const pts = history.map((v, i) => `${(i + 60 - history.length) * step},${26 - (v / max) * 24}`);
-  $("spark-path").setAttribute("d", pts.length ? "M" + pts.join(" L") : "");
+function drawHistory(perSecond) {
+  const g = $("spark-bars");
+  const max = Math.max(1, ...perSecond);
+  const width = 120 / perSecond.length;
+  const bars = perSecond.map((count, i) => {
+    const bar = document.createElementNS(SVG, "rect");
+    const h = count === 0 ? 0.6 : Math.max(2, (count / max) * 26);
+    bar.setAttribute("x", (i * width + 0.2).toFixed(2));
+    bar.setAttribute("width", Math.max(0.4, width - 0.4).toFixed(2));
+    bar.setAttribute("y", (28 - h).toFixed(2));
+    bar.setAttribute("height", h.toFixed(2));
+    if (count === 0) bar.classList.add("idle");
+    return bar;
+  });
+  g.replaceChildren(...bars);
+}
+
+function drawTopSenders(senders) {
+  const list = $("top-senders");
+  $("top-empty").classList.toggle("hidden", senders.length > 0);
+  const top = senders[0]?.messages ?? 1;
+  list.replaceChildren(...senders.map(s => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = s.user;
+    const bar = document.createElement("span");
+    bar.className = "sender-bar";
+    bar.style.width = `${Math.max(6, (s.messages / top) * 100)}%`;
+    const count = document.createElement("span");
+    count.className = "sender-count";
+    count.textContent = s.messages;
+    li.append(name, bar, count);
+    return li;
+  }));
 }
 
 let lastUsersKey = "";
@@ -127,9 +155,9 @@ function show(m) {
   $("m-disc").textContent = m.totalDisconnects;
   $("uptime").textContent = formatUptime(m.uptimeSeconds);
 
-  history.push(m.messagesPerSecond);
-  if (history.length > 60) history.shift();
-  drawSparkline();
+  $("m-peak").textContent = (m.peakMessagesPerSecond ?? 0).toFixed(1);
+  if (m.messagesPerSecondHistory) drawHistory(m.messagesPerSecondHistory);
+  drawTopSenders(m.topSenders ?? []);
 }
 
 
