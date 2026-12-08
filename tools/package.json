@@ -1,0 +1,6 @@
+{
+  "name": "csen503-chat-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "measure": "node measure.mjs" }
+}
