@@ -6,7 +6,6 @@ namespace ChatServer.Api;
 
 public record MeasurementRequest(string? Label, int MessageBytes, List<double>? SamplesMs);
 
-// Phones post their round-trip timings here; /results.html shows them as a table for the report.
 public static class MeasurementApi
 {
     public static void MapMeasurementApi(this WebApplication app)
@@ -34,7 +33,6 @@ public static class MeasurementApi
         app.MapGet("/api/measurements", (ChatDatabase db) => Load(db).OrderBy(m => m.AtMs).Select(Summarize));
     }
 
-    // One row in dbo.Measurements, and one row per timing in dbo.MeasurementSamples.
     private static void Save(ChatDatabase db, Measurement m)
     {
         using var connection = db.Open();

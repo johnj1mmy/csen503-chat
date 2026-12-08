@@ -1,5 +1,4 @@
-/* IBM Plex Sans (+ Arabic), bundled locally so it works on a hotspot with no internet.
-   SIL Open Font License, see ../fonts/OFL-LICENSE.txt */
+/* IBM Plex Sans, bundled so it works offline */
 @font-face { font-family: "Plex"; font-weight: 400; font-display: swap; src: url("../fonts/plex-latin-400.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122; }
 @font-face { font-family: "Plex"; font-weight: 500; font-display: swap; src: url("../fonts/plex-latin-500.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122; }
 @font-face { font-family: "Plex"; font-weight: 600; font-display: swap; src: url("../fonts/plex-latin-600.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122; }
@@ -10,14 +9,14 @@
 :root {
   --font: "Plex", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
 
-  --bg: #E6ECEE;        /* cool grey-blue canvas */
+  --bg: #E6ECEE;
   --surface: #FFFFFF;
-  --ink: #15232B;       /* text */
-  --muted: #5F7480;     /* secondary text */
-  --line: #D3DDE1;      /* dividers */
-  --teal: #0E5E6F;      /* own messages, primary actions */
-  --teal-soft: #DCEBEE; /* selected row */
-  --amber: #E8A317;     /* sending / reconnecting */
-  --green: #1FA971;     /* online */
-  --coral: #E5484D;     /* offline / failed */
+  --ink: #15232B;
+  --muted: #5F7480;
+  --line: #D3DDE1;
+  --teal: #0E5E6F;
+  --teal-soft: #DCEBEE;
+  --amber: #E8A317;
+  --green: #1FA971;
+  --coral: #E5484D;
 }

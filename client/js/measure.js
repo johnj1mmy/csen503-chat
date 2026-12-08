@@ -14,7 +14,6 @@ function newId() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-// One connection for the whole page, reused between runs.
 function connect() {
   if (transport) return transport;
   const t = new HttpTransport();
@@ -53,7 +52,6 @@ async function run(e) {
   const body = prefix + "x".repeat(Math.max(0, size - prefix.length));
   const samples = [];
 
-  // 3 warm-up messages are sent but not counted
   for (let i = 0; i < count + 3; i++) {
     const request = { clientMessageId: newId(), to: session.username, body, sentAtMs: Date.now() };
     const started = performance.now();
@@ -61,7 +59,7 @@ async function run(e) {
       await t.send(request);
       if (i >= 3) samples.push(Math.round((performance.now() - started) * 10) / 10);
     } catch {
-      i--;   // connection hiccup: try that one again
+      i--;
       await new Promise(r => setTimeout(r, 1000));
     }
     $("progress").textContent = `${Math.max(0, i - 2)} / ${count}`;

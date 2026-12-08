@@ -2,8 +2,7 @@ using ChatServer.Data.Models;
 
 namespace ChatServer.Data;
 
-// Messages live in dbo.Messages. A copy is kept in memory so the long polls
-// (many per second) don't each hit the database.
+// Messages live in dbo.Messages, cached in memory for fast polling
 public class MessageStore
 {
     private readonly ChatDatabase _db;
@@ -54,7 +53,6 @@ public class MessageStore
 
             candidate.Id = _lastId + 1;
 
-            // Saved in the database before the sender gets its ack, so a restart can't lose it.
             using var connection = _db.Open();
             using var command = _db.Command(connection, """
                 INSERT INTO dbo.Messages (Id, ClientMessageId, Sender, Recipient, Body, ClientSentAtMs, ServerReceivedAtMs)

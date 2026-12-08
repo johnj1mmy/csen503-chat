@@ -1,7 +1,6 @@
 namespace ChatServer.Services;
 
-// Waiting poll requests sleep on Changed. Anything new (a message, someone
-// coming online, a new group) wakes them all; each then checks if it concerns it.
+// Wakes waiting long polls when something new happens
 public class ChangeNotifier
 {
     private readonly object _lock = new();

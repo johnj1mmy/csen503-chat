@@ -2,7 +2,7 @@ using ChatServer.Data.Models;
 
 namespace ChatServer.Data;
 
-// Accounts live in dbo.Users. They're also kept in memory so login checks are instant.
+// Accounts live in dbo.Users
 public class UserStore
 {
     private readonly ChatDatabase _db;

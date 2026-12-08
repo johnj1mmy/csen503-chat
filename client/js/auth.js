@@ -8,14 +8,13 @@ export function loadSession() {
 }
 
 function saveSession(session) {
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* private mode */ }
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { }
 }
 
 export function clearSession() {
-  try { localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ }
+  try { localStorage.removeItem(SESSION_KEY); } catch { }
 }
 
-// Only a 401 means the saved login is bad. If the server is briefly down we keep it.
 export async function sessionIsValid(session) {
   if (!session?.token) return false;
   const res = await api("/api/me", { token: session.token });

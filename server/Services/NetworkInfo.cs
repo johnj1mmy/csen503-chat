@@ -5,7 +5,6 @@ namespace ChatServer.Services;
 
 public static class NetworkInfo
 {
-    // The laptop's Wi-Fi/LAN addresses, so we can tell phones where to connect.
     public static List<string> LanIPv4Addresses() =>
         NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up &&

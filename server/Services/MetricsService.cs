@@ -59,7 +59,6 @@ public class MetricsService
             if (_flows.Count < 200) _flows.Enqueue(new MessageFlow(from, to));
     }
 
-    // Measured on the phone (send -> ack), so clock differences between devices don't matter.
     public void RecordRoundTrip(double ms)
     {
         if (ms is < 0 or > 60_000) return;

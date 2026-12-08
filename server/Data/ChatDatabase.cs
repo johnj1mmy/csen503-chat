@@ -3,8 +3,7 @@ using Microsoft.Data.SqlClient;
 
 namespace ChatServer.Data;
 
-// The SQL Server database. On start it creates the database and its tables if they
-// don't exist yet (Data/Sql/Schema.sql), so there's nothing to set up by hand.
+// Creates the SQL Server database and tables on first start
 public class ChatDatabase
 {
     private readonly string _connectionString;
@@ -28,7 +27,6 @@ public class ChatDatabase
 
     public void EnsureCreated()
     {
-        // Step 1: connect to master and create our database if it's missing.
         var master = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
         using (var connection = new SqlConnection(master.ConnectionString))
         {
@@ -45,7 +43,6 @@ public class ChatDatabase
             create.ExecuteNonQuery();
         }
 
-        // Step 2: create the tables inside it.
         var schemaFile = Path.Combine(AppContext.BaseDirectory, "Data", "Sql", "Schema.sql");
         var batches = Regex.Split(File.ReadAllText(schemaFile), @"^\s*GO\s*$",
             RegexOptions.Multiline | RegexOptions.IgnoreCase);

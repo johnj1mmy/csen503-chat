@@ -8,8 +8,7 @@ using Microsoft.Extensions.FileProviders;
 using System.Net;
 using System.Text.Json.Nodes;
 
-// The server runs in a loop so the dashboard can switch HTTP/HTTPS:
-// it saves the new setting, stops the server, and it starts again here.
+// Runs in a loop so the dashboard can restart it in HTTP or HTTPS mode
 var restart = true;
 while (restart)
 {
@@ -22,9 +21,6 @@ while (restart)
     var setupPort = config.GetValue("Chat:SetupPort", 5080);
     var useHttps = string.Equals(config["Chat:Transport"], "Https", StringComparison.OrdinalIgnoreCase);
 
-    // Transport setting: "Http" = plain HTTP on 5050.
-    // "Https" = HTTPS (TLS) on 5050, plus plain HTTP on 5080 just for the
-    // certificate setup page and the laptop dashboard.
     TlsCertificates? tls = useHttps ? new TlsCertificates(Path.Combine(dataDir, "certs")) : null;
     builder.WebHost.ConfigureKestrel(kestrel =>
     {
@@ -39,8 +35,6 @@ while (restart)
         }
     });
 
-    // Users, messages, groups and speed tests are stored in SQL Server.
-    // Windows: LocalDB, which comes with Visual Studio. Mac/Linux: SQL Server on localhost:1433.
     var connectionString = config.GetConnectionString(OperatingSystem.IsWindows() ? "Windows" : "Mac")
         ?? throw new InvalidOperationException("No connection string in appsettings.json.");
     var database = new ChatDatabase(connectionString);
@@ -77,8 +71,6 @@ while (restart)
     var connections = app.Services.GetRequiredService<ConnectionManager>();
     foreach (var user in app.Services.GetRequiredService<UserStore>().AllUsernames()) connections.AddKnownUser(user);
 
-    // In HTTPS mode the plain-HTTP port only serves the setup page and the dashboard.
-    // Anything to do with chatting gets sent to the HTTPS address instead.
     if (tls is not null)
     {
         string[] allowedOverHttp =
@@ -120,7 +112,6 @@ while (restart)
     app.MapGroupApi();
     app.MapMeasurementApi();
 
-    // The phone downloads this once and installs it, so it trusts our HTTPS certificate.
     app.MapGet("/ca.crt", () => tls is null
         ? Results.NotFound()
         : Results.File(System.Text.Encoding.ASCII.GetBytes(tls.CaPem()), "application/x-x509-ca-cert", "csen503-chat-ca.crt"));
@@ -140,7 +131,6 @@ while (restart)
         };
     });
 
-    // Switch HTTP <-> HTTPS from the dashboard. Only the laptop itself may do this.
     app.MapPost("/api/transport", async (HttpContext ctx, TransportChange change) =>
     {
         var remote = ctx.Connection.RemoteIpAddress;

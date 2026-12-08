@@ -6,15 +6,7 @@ namespace ChatServer.Protocols.Http;
 
 public record RoundTripReport(double Ms);
 
-// The chat itself, as plain HTTP requests. In HTTPS mode the very same requests
-// travel inside TLS.
-//
-//   POST /api/messages      send one message; the response is the acknowledgement
-//   GET  /api/poll          long poll: the server holds the request until there is
-//                           something new for this user (or 3 s pass), then answers
-//   GET  /api/messages      everything after a given server number (catch-up after offline)
-//   POST /api/rtt           the phone reports how long its last send took (for metrics)
-//   POST /api/bye           the page is closing, end the session now
+// The chat protocol: POST /api/messages, GET /api/poll (long poll), GET /api/messages (catch-up)
 public static class HttpChatEndpoints
 {
     private static readonly TimeSpan PollWait = TimeSpan.FromSeconds(3);
@@ -36,7 +28,6 @@ public static class HttpChatEndpoints
                     metrics.RecordMessage(Encoding.UTF8.GetByteCount(message.Body), user, recipients);
                     notifier.MessagesChanged();
                 }
-                // a resent copy still gets an ack, it just isn't delivered twice
                 return Results.Ok(new SendResult(true, null, message, !isNew));
             }
             catch (ArgumentException ex)
@@ -59,12 +50,11 @@ public static class HttpChatEndpoints
             sessions.PollStarted(session);
             try
             {
-                if (after < 0) after = chat.LastId;   // first poll: only new messages from now on
+                if (after < 0) after = chat.LastId;
                 var deadline = DateTime.UtcNow + PollWait;
 
                 while (true)
                 {
-                    // grab the signal before looking, so nothing can slip in between
                     var changed = notifier.Changed;
                     var messages = chat.GetSince(user, after);
                     var presenceVersion = notifier.PresenceVersion;
@@ -76,7 +66,7 @@ public static class HttpChatEndpoints
                         return Results.Ok(new
                         {
                             messages,
-                            cursor = messages.Count > 0 ? messages.Max(m => m.Id) : after,   // where the next poll continues
+                            cursor = messages.Count > 0 ? messages.Max(m => m.Id) : after,
                             presenceVersion,
                             presence = presence != presenceVersion ? connections.Presence() : null,
                             groupsVersion
@@ -100,7 +90,6 @@ public static class HttpChatEndpoints
             return Results.NoContent();
         });
 
-        // sent with navigator.sendBeacon when the tab closes, so the session ends right away
         app.MapPost("/api/bye", (string session, HttpSessions sessions) =>
         {
             sessions.End(session);

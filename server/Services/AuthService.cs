@@ -62,8 +62,6 @@ public class AuthService
             : null;
     }
 
-    // Token = base64(username|expiry) + "." + HMAC signature. No session table needed,
-    // and tokens still work after a server restart because the key is saved to disk.
     public string? ValidateToken(string? token)
     {
         if (string.IsNullOrEmpty(token)) return null;
@@ -94,7 +92,6 @@ public class AuthService
         return $"{payload}.{signature}";
     }
 
-    // PBKDF2 with a random salt per user: the plain password is never stored.
     private static byte[] HashPassword(string password, byte[] salt) =>
         Rfc2898DeriveBytes.Pbkdf2(password, salt, HashIterations, HashAlgorithmName.SHA256, 32);
 

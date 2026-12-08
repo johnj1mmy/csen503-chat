@@ -3,8 +3,7 @@ using ChatServer.Contracts;
 
 namespace ChatServer.Services;
 
-// Who is connected right now, over either protocol. One user can have
-// several connections (phone and laptop at the same time).
+// Who is connected right now, over HTTP or HTTPS
 public class ConnectionManager
 {
     private record Connection(string User, string Protocol);

@@ -24,7 +24,6 @@ async function refresh() {
   }));
 }
 
-// Tab-separated, so it pastes straight into a spreadsheet or table.
 $("copy").addEventListener("click", async () => {
   const header = ["Where", "Protocol", "Size (B)", "Clients", "n", "Median ms", "Mean ms", "p95 ms", "Min ms", "Max ms"];
   const lines = [header, ...current.map(m =>

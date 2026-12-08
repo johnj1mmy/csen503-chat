@@ -1,10 +1,6 @@
-// The phone side of our HTTP chat protocol.
-//   send:    POST /api/messages  -> the response is the ack
-//   receive: GET  /api/poll      -> long poll, the server answers as soon as there is something new
-// The same code runs over HTTP or HTTPS, depending on how the page was opened.
-// Events: "message", "presence", "groups", "state"
+// Phone side of the HTTP chat protocol: POST to send, long poll to receive
 
-const REQUEST_TIMEOUT_MS = 10000;   // the server answers a poll within 3 s, so 10 s means the link is dead
+const REQUEST_TIMEOUT_MS = 10000;
 
 function newId() {
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -19,7 +15,7 @@ export class HttpTransport {
     this.handlers = { message: [], presence: [], groups: [], state: [] };
     this.session = newId();
     this.connected = false;
-    this.lastId = -1;           // -1 = "only new messages" on the first poll
+    this.lastId = -1;
     this.presenceVersion = -1;
     this.groupsVersion = -1;
     this.wakeUp = null;
@@ -34,7 +30,6 @@ export class HttpTransport {
     this.token = token;
     window.addEventListener("online", () => this.wakeUp?.());
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.wakeUp?.(); });
-    // tell the server right away when the tab closes, instead of waiting for the timeout
     window.addEventListener("pagehide", () => navigator.sendBeacon(`/api/bye?session=${this.session}`));
     this.pollForever();
   }
@@ -81,7 +76,6 @@ export class HttpTransport {
         if (this.groupsVersion !== -1 && data.groupsVersion !== this.groupsVersion) this.emit("groups");
         this.groupsVersion = data.groupsVersion;
       } catch {
-        // network gone (airplane mode) or server unreachable: wait a moment, then poll again
         const wasConnected = this.connected;
         this.connected = false;
         this.emit("state", wasConnected ? "reconnecting" : "disconnected");

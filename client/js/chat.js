@@ -1,7 +1,4 @@
-// Outgoing messages wait in the outbox until the server acks them (resent after a
-// reconnect, the server ignores ids it already has). After reconnecting we ask for
-// everything after the last server number we had. Incoming messages are kept by
-// server number, so none is shown twice.
+// Chat page: outbox until acked, catch-up after reconnect, no duplicates
 
 import { HttpTransport } from "./transport-http.js";
 import { loadSession, clearSession, sessionIsValid, showLogin } from "./auth.js";
@@ -16,18 +13,17 @@ const state = {
   transport: null,
   via: "HTTP",
   connected: false,
-  messages: new Map(),   // server id -> message
+  messages: new Map(),
   lastId: 0,
   syncFrom: 0,
-  outbox: new Map(),     // clientMessageId -> { request, error }
+  outbox: new Map(),
   flushing: false,
-  contacts: new Map(),   // username or "group:<name>" -> { online, unread, members }
+  contacts: new Map(),
   active: null,
   fresh: new Set(),
   forceScroll: false,
 };
 
-// crypto.randomUUID() needs https, so we build the id ourselves
 function newId() {
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
@@ -61,7 +57,6 @@ function paintAvatar(el, key, online = false) {
   el.classList.toggle("on", online && !isGroupKey(key));
 }
 
-
 async function start(session) {
   state.me = session.username;
   state.token = session.token;
@@ -71,9 +66,8 @@ async function start(session) {
   paintAvatar($("me-avatar"), state.me);
   renderContacts();
 
-  // ?protocol=custom in the address bar overrides the server's default
   let serverConfig = {};
-  try { serverConfig = await (await fetch("/api/config")).json(); } catch { /* use defaults */ }
+  try { serverConfig = await (await fetch("/api/config")).json(); } catch { }
   state.via = serverConfig.tls
     ? `${serverConfig.transport} (${serverConfig.tls.version})`
     : serverConfig.transport ?? location.protocol.replace(":", "").toUpperCase();
@@ -127,7 +121,6 @@ async function refreshGroups() {
   renderContacts();
 }
 
-
 function addMessage(m, { quiet = false } = {}) {
   if (state.messages.has(m.id)) return;
   state.messages.set(m.id, m);
@@ -157,7 +150,6 @@ function ensureContact(key) {
   return state.contacts.get(key);
 }
 
-
 function sendMessage(body) {
   if (!state.active || body === "") return;
   const request = { clientMessageId: newId(), to: state.active, body, sentAtMs: Date.now() };
@@ -167,8 +159,6 @@ function sendMessage(body) {
   flushOutbox();
 }
 
-// One at a time and in order. If the connection drops, whatever is left goes
-// out again after the next reconnect.
 async function flushOutbox() {
   if (state.flushing) return;
   state.flushing = true;
@@ -194,7 +184,6 @@ async function flushOutbox() {
     state.flushing = false;
   }
 }
-
 
 function lastMessageWith(key) {
   let last = null;
@@ -314,7 +303,6 @@ function renderMessages() {
     }
     const mine = m.from === state.me;
     const showSender = inGroup && !mine && m.from !== lastSender;
-    // #id is the server's number, which makes gaps or repeats easy to spot
     const li = bubble(m.body, mine, [timeOf(m.serverAtMs), `#${m.id}`], showSender ? m.from : null);
     if (state.fresh.has(m.id)) li.classList.add("fresh");
     items.push(li);
@@ -348,7 +336,7 @@ function bubble(text, mine, metaParts, sender = null) {
   const body = document.createElement("div");
   body.className = "msg-text";
   body.dir = "auto";
-  body.textContent = text;   // never parsed as HTML
+  body.textContent = text;
 
   const meta = document.createElement("div");
   meta.className = "msg-meta";
@@ -372,7 +360,6 @@ function openChat(key) {
   renderMessages();
   if (!matchMedia("(pointer: coarse)").matches) $("message-input").focus();
 }
-
 
 $("new-chat-form").addEventListener("submit", e => {
   e.preventDefault();
@@ -429,7 +416,6 @@ function growInput() {
 }
 $("message-input").addEventListener("input", growInput);
 
-// Enter sends on a computer. On a phone Enter adds a new line, and you tap Send.
 const isTouch = matchMedia("(pointer: coarse)").matches;
 $("message-input").addEventListener("keydown", e => {
   if (!isTouch && e.key === "Enter" && !e.shiftKey) {

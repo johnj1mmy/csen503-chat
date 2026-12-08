@@ -5,13 +5,7 @@ using ChatServer.Services;
 
 namespace ChatServer.Security;
 
-// Phones only trust HTTPS if they trust whoever signed the certificate. Public
-// certificate authorities don't sign LAN addresses like 192.168.1.15, so the server
-// makes its own small certificate authority (CA). Each phone installs the CA once,
-// then trusts every certificate it signs.
-//
-//   chat-data/certs/ca.pfx      our CA (kept, so phones only install it once)
-//   chat-data/certs/server.pfx  the HTTPS certificate, re-made if the laptop's IP changes
+// Local CA and server certificate for HTTPS; phones install the CA once
 public class TlsCertificates
 {
     private const string PfxPassword = "csen503-local";
@@ -66,11 +60,10 @@ public class TlsCertificates
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
-            new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));   // server authentication
+            new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
         request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(CaCertificate, true, false));
 
-        // Apple refuses server certificates valid for more than 825 days, so keep it to a year.
         var now = DateTimeOffset.UtcNow;
         var serial = RandomNumberGenerator.GetBytes(16);
         serial[0] &= 0x7F;
@@ -89,7 +82,6 @@ public class TlsCertificates
         return ips.All(covered.Contains);
     }
 
-    // Saving and re-loading as .pfx also keeps the private key usable on macOS.
     private static X509Certificate2 Save(X509Certificate2 cert, string path)
     {
         File.WriteAllBytes(path, cert.Export(X509ContentType.Pkcs12, PfxPassword));

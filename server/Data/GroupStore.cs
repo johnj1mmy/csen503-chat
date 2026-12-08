@@ -36,7 +36,6 @@ public class GroupStore
         {
             if (_groups.ContainsKey(group.Name)) return false;
 
-            // The group and all its members go in together, or not at all.
             using var connection = _db.Open();
             using var transaction = connection.BeginTransaction();
             using (var command = _db.Command(connection,

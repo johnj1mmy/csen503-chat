@@ -2,8 +2,7 @@ using System.Collections.Concurrent;
 
 namespace ChatServer.Services;
 
-// HTTP has no lasting connection, so a "connected phone" is a session that keeps polling.
-// Each open page picks a random session id and sends it with every request.
+// A connected phone is a session that keeps polling; silent ones are dropped
 public class HttpSessions
 {
     private class Session
@@ -13,7 +12,6 @@ public class HttpSessions
         public int OpenPolls;
     }
 
-    // a phone that hasn't polled for this long (airplane mode, tab killed) counts as gone
     public const int TimeoutMs = 5000;
 
     private readonly ConcurrentDictionary<string, Session> _sessions = new();

@@ -1,4 +1,4 @@
-// Live dashboard. Asks the server for fresh numbers every second (GET /api/metrics).
+// Live dashboard: fetches GET /api/metrics every second
 
 const $ = id => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
@@ -8,7 +8,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const positions = new Map();
 const sentCount = new Map();
 let transport = "";
-
 
 function hueOf(name) {
   let h = 0;
@@ -30,7 +29,6 @@ function formatUptime(s) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return `Up ${h ? h + "h " : ""}${m}m ${s % 60}s`;
 }
-
 
 function drawNetwork(users) {
   positions.clear();
@@ -91,10 +89,9 @@ async function pulse(flow) {
   const dot = el("circle", { r: 7, class: "pulse", cx: from.x, cy: from.y });
   $("pulses").append(dot);
   await travel(dot, from, CENTER, 320);
-  if (to) await travel(dot, CENTER, to, 320);   // offline recipient: the dot stops at the server
+  if (to) await travel(dot, CENTER, to, 320);
   dot.remove();
 }
-
 
 function drawHistory(perSecond) {
   const g = $("spark-bars");
@@ -160,13 +157,11 @@ function show(m) {
   drawTopSenders(m.topSenders ?? []);
 }
 
-
 async function showJoinAddress() {
   try {
     const info = await (await fetch("/api/server-info")).json();
     const https = info.transport === "HTTPS";
     transport = info.transport;
-    // Over HTTPS, phones first need the setup page to trust our certificate.
     const urls = https ? info.setupUrls : info.urls;
     if (!urls.length) { $("join-url").textContent = "No network found. Connect to Wi-Fi."; return; }
 
@@ -204,7 +199,6 @@ async function refresh() {
   }
 }
 
-// HTTP/HTTPS switch. Only shown on the laptop itself (the server refuses phones anyway).
 const onLaptop = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
 function showMode(current) {
@@ -227,7 +221,6 @@ async function switchTo(mode) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Couldn't switch");
 
-    // Wait until the restarted server answers, then open its dashboard.
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 500));
       try {
