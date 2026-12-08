@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up HTTPS · CSEN 503 Chat</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/setup.css">
+</head>
+<body>
+  <main class="setup">
+    <h1>One-time setup for HTTPS</h1>
+    <p class="lead">The chat is encrypted with HTTPS. Your phone needs to trust this laptop's certificate once. After that, skip straight to step 3.</p>
+
+    <section class="step">
+      <h2>1. Download the certificate</h2>
+      <a class="btn" href="/ca.crt">Download certificate</a>
+    </section>
+
+    <section class="step">
+      <h2>2. Install and trust it</h2>
+      <details open>
+        <summary>iPhone</summary>
+        <ol>
+          <li>Tap <b>Allow</b> when Safari asks to download a configuration profile.</li>
+          <li>Open <b>Settings → General → VPN &amp; Device Management</b>, tap <b>CSEN 503 Chat Local CA</b>, then <b>Install</b>.</li>
+          <li>Open <b>Settings → General → About → Certificate Trust Settings</b> and switch on <b>CSEN 503 Chat Local CA</b>.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Android</summary>
+        <ol>
+          <li>Open <b>Settings → Security → More security settings → Encryption &amp; credentials → Install a certificate → CA certificate</b>.</li>
+          <li>Pick the downloaded <b>csen503-chat-ca.crt</b> and confirm.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Mac (only needed for HTTPS on the laptop)</summary>
+        <ol>
+          <li>Double-click the downloaded file to add it to <b>Keychain Access</b>.</li>
+          <li>Double-click <b>CSEN 503 Chat Local CA</b>, open <b>Trust</b>, and set it to <b>Always Trust</b>.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="step">
+      <h2>3. Open the chat</h2>
+      <a id="open-chat" class="btn primary" href="#">Open chat over HTTPS</a>
+      <p id="chat-address" class="hint"></p>
+    </section>
+  </main>
+  <script src="js/setup.js"></script>
+</body>
+</html>
