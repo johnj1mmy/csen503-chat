@@ -106,6 +106,8 @@ while (restart)
 
     var clientFiles = new PhysicalFileProvider(Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "client")));
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = clientFiles });
+    app.UseTlsLogging();
+
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = clientFiles,
@@ -113,6 +115,7 @@ while (restart)
     });
 
     app.MapHttpChat();
+    app.MapConnectionInfo(tls);
     app.MapAccountApi();
     app.MapGroupApi();
     app.MapMeasurementApi();

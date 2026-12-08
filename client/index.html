@@ -66,7 +66,10 @@
 
       <ul id="contacts" aria-label="Chats"></ul>
       <p id="contacts-empty" class="empty-note">No one here yet. Ask a teammate to scan the QR code on the dashboard and create an account.</p>
-      <a class="pane-link" href="measure.html">Speed test</a>
+      <div class="pane-links">
+        <button type="button" id="conn-info-btn" class="pane-link">Connection details</button>
+        <a class="pane-link" href="measure.html">Speed test</a>
+      </div>
     </aside>
 
     <main id="chat-pane" class="empty">
@@ -94,6 +97,13 @@
     </main>
   </section>
 
+  <dialog id="conn-info" class="conn-info" aria-labelledby="conn-info-title">
+    <h2 id="conn-info-title">Connection details</h2>
+    <dl id="conn-info-list"></dl>
+    <button type="button" id="conn-info-close" class="btn-secondary">Close</button>
+  </dialog>
+
   <script type="module" src="js/chat.js"></script>
+  <script type="module" src="js/connection-info.js"></script>
 </body>
 </html>
