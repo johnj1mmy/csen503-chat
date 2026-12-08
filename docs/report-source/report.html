@@ -1,0 +1,111 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>CSEN 503 Chat - Design Document</title><style>
+@font-face{font-family:Plex;font-weight:400;src:url(plex-latin-400.woff2)}
+@font-face{font-family:Plex;font-weight:600;src:url(plex-latin-600.woff2)}
+@page{size:A4;margin:13mm 14mm 12mm}
+body{font-family:Plex,sans-serif;font-size:11pt;line-height:1.2;color:#15232B;margin:0}
+h1{font-size:15.5pt;margin:0 0 1pt;font-weight:600}
+.sub{font-size:11pt;color:#5F7480;margin:0 0 4pt}
+h2{font-size:12.5pt;margin:6pt 0 2pt;padding-bottom:1pt;border-bottom:1.2pt solid #00839C;font-weight:600}
+h3{font-size:11pt;margin:4pt 0 1pt;font-weight:600}
+ul,ol{margin:0 0 2pt;padding-left:14pt} li{margin:0}
+table{border-collapse:collapse;font-size:11pt;margin:2pt 0 3pt;width:100%}
+th,td{text-align:left;padding:0.5pt 4pt;border-bottom:0.6pt solid #D3DDE1;vertical-align:top}
+th{font-weight:600;background:#EEF3F4}
+code{font-family:Menlo,Consolas,monospace;font-size:10.5pt}
+pre{font-family:Menlo,Consolas,monospace;font-size:10.5pt;background:#F2F5F6;padding:3pt 6pt;margin:2pt 0;line-height:1.18}
+.metric{display:grid;grid-template-columns:1fr 192pt;gap:8pt;align-items:start;margin-bottom:2pt}
+.metric img{width:192pt}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right}
+h2,h3{break-after:avoid} table,.metric,pre{break-inside:avoid}
+</style></head><body>
+
+<h1>CSEN 503 Real-Time Messaging System: Design Document</h1>
+<p class="sub">Team: John Jimmy, Ahmed, Romario, Michael &nbsp;|&nbsp; Repository: github.com/johnj1mmy/csen503-chat</p>
+
+<h2>1. System overview</h2>
+<ul>
+<li>Client-server chat: an ASP.NET Core (.NET 8) server on a laptop; phones open the web client from it over Wi-Fi. Every message goes phone → server → phone.</li>
+<li><b>Our two application-layer protocols are HTTP and HTTPS, and the whole chat runs on them</b>: sending is an HTTP <code>POST</code>, receiving is an HTTP long poll. No WebSocket or other library protocol is used. One setting switches them: <code>"Transport": "Http"</code> or <code>"Https"</code> in <code>server/appsettings.json</code>, also switchable from the dashboard (the server restarts itself). Phones show "Online over HTTP" or "Online over HTTPS (TLS 1.3)"; the dashboard shows connections per protocol.</li>
+<li>Reliability on top of HTTP: ack = the POST response; outbox resends unacked messages; a client message id stops duplicates; a server sequence number lets phones catch up after being offline.</li>
+</ul>
+
+<h2>2. Protocol 1: HTTP/1.1 (plain text, port 5050)</h2>
+<ul><li><b>Format:</b> request = <code>METHOD path HTTP/1.1</code>, header lines <code>Name: value</code>, empty line, body. Response = <code>HTTP/1.1 code reason</code>, headers, empty line, body. <code>Content-Length</code> marks where the body ends, so messages never merge or split. Bodies are JSON (special characters escaped).</li>
+<li><b>Headers we use:</b> <code>Authorization: Bearer &lt;token&gt;</code> (who you are), <code>X-Session: &lt;id&gt;</code> (which open page), <code>Content-Type: application/json</code>.</li></ul>
+<table><tr><th>Request</th><th>Fields</th><th>Meaning and rules</th></tr>
+<tr><td><code>POST /api/messages</code></td><td>Body: <code>clientMessageId</code>, <code>to</code> (user or <code>group:name</code>), <code>body</code>, <code>sentAtMs</code>. Response: <code>ok</code>, <code>error</code>, <code>duplicate</code>, <code>message</code> (with server <code>id</code>)</td><td>Send one message. <b>The 200 response is the ack</b>; the phone sends one at a time and resends after a failure</td></tr>
+<tr><td><code>GET /api/poll</code></td><td>Query: <code>session</code>, <code>after</code> (last server id seen), <code>presence</code>, <code>groups</code> (versions seen). Response: <code>messages[]</code>, <code>cursor</code>, <code>presence</code>, versions</td><td><b>Long poll:</b> the server holds the request until there is something new for this user (answers at once) or 3 s pass (empty answer). The phone immediately polls again</td></tr>
+<tr><td><code>GET /api/messages?after=N</code></td><td>Response: every message to/from the user and their groups with <code>id &gt; N</code></td><td>Catch-up after being offline</td></tr>
+<tr><td><code>POST /api/register</code>, <code>/login</code></td><td><code>{username, password}</code> → <code>{username, token}</code></td><td>Accounts (feature 1)</td></tr>
+<tr><td><code>GET</code>/<code>POST /api/groups</code></td><td><code>{name, members}</code></td><td>Groups (feature 2)</td></tr>
+<tr><td><code>POST /api/bye</code>, <code>/api/rtt</code></td><td><code>session</code> / <code>{ms}</code></td><td>Page closing (ends the session at once) / round trip for the dashboard</td></tr></table>
+<ul><li><b>Connected phone:</b> HTTP itself keeps no connection state, so a phone counts as connected while it keeps polling; a session with no poll for 5 s is dropped (airplane mode is noticed within about 9 s).</li>
+<li>Everything, including passwords and tokens, is <b>readable by anyone on the same Wi-Fi</b>.</li></ul>
+
+<h2>3. Protocol 2: HTTPS = the same HTTP requests inside TLS 1.3</h2>
+<ul><li>Records: <code>type (1 B) | version (2 B) | length (2 B) | encrypted HTTP data + 16-byte tag</code>. Cipher suite <code>TLS_AES_256_GCM_SHA384</code> (AES-256-GCM), measured with <code>openssl s_client</code>.</li></ul>
+<h3>TLS 1.3 handshake and key exchange (one round trip)</h3>
+<ol>
+<li><b>ClientHello</b> (phone → server): TLS versions, cipher suites, a random number, and a <b>key share</b>: the phone's temporary <b>X25519</b> public key.</li>
+<li><b>ServerHello</b>: chosen suite + the server's temporary X25519 public key. <b>Key exchange (ECDHE):</b> each side combines its own private key with the other's public key and gets the <b>same shared secret</b>, which never crosses the network. <b>HKDF</b> derives separate keys per direction. New keys every connection (forward secrecy).</li>
+<li>Encrypted from here: <b>Certificate</b> (ours, ECDSA P-256, listing the laptop's IP), <b>CertificateVerify</b> (server signs the handshake transcript, proving it owns the private key), <b>Finished</b> (MAC over the whole handshake).</li>
+<li>Phone checks the chain up to our CA and sends its <b>Finished</b>; the HTTP requests above then flow as encrypted records.</li>
+</ol>
+<ul><li><b>Trust:</b> public CAs don't sign LAN addresses, so the server makes a local CA once and signs a certificate for its current IPs (<code>Security/TlsCertificates.cs</code>). Each phone installs the CA once from the setup page (plain HTTP, port 5080, where the QR code points).</li></ul>
+
+<h2>4. How HTTP and HTTPS differ</h2>
+<table><tr><th></th><th>HTTP</th><th>HTTPS</th></tr>
+<tr><td>Confidentiality</td><td>None: messages, passwords, tokens readable</td><td>AES-256-GCM encrypted</td></tr>
+<tr><td>Integrity</td><td>None: changes go unnoticed</td><td>16-byte GCM tag per record</td></tr>
+<tr><td>Server authentication</td><td>None: anyone could pose as the server</td><td>Certificate + CertificateVerify signature</td></tr>
+<tr><td>New connection</td><td>TCP handshake: <b>2.1 ms</b></td><td>TCP + TLS 1.3 handshake: <b>6.3 ms</b> (measured)</td></tr>
+<tr><td>Each message</td><td>3.08 ms</td><td>3.55 ms; +22 B per record (header, type, tag)</td></tr>
+<tr><td>Setup on phones</td><td>None</td><td>Install our CA once</td></tr></table>
+
+<h2>5. Additional feature 1: registration and persistent storage</h2>
+<ul>
+<li><b>What it does:</b> create an account and log in on any device; wrong passwords are rejected; full history appears on a second device; nothing is lost when the server restarts.</li>
+<li><b>How it works:</b> <code>/api/register</code> and <code>/api/login</code> return a token sent with every request. Accounts, groups, group members, messages and speed tests are stored in a <b>SQL Server</b> database (<code>CSEN503Chat</code>, six tables, T-SQL in <code>Data/Sql/Schema.sql</code>) that the server creates on first start. Each message is inserted <i>before</i> the ack is returned; a <code>UNIQUE</code> constraint on <code>ClientMessageId</code> backs the duplicate check.</li>
+<li><b>Main design decision:</b> passwords hashed with <b>PBKDF2-SHA256, 100,000 iterations, random 16-byte salt per user</b>; only salt + hash stored; constant-time comparison. Tokens are <code>base64(user|expiry).HMAC-SHA256</code> signed with a key on disk, so logins survive restarts without a session table.</li>
+<li><b>Known limits:</b> over plain HTTP the password crosses the Wi-Fi readable (HTTPS mode fixes this); tokens can't be revoked early (30-day expiry); no password reset; recent messages are also cached in memory for fast polling, fine for a class, not for millions of messages.</li>
+</ul>
+
+<h2>6. Additional feature 2: group chat</h2>
+<ul>
+<li><b>What it does:</b> create a named group of 3+ registered users; every member gets each message; an offline member gets all missed group messages exactly once; group messages never appear in one-to-one chats.</li>
+<li><b>How it works:</b> a group message is sent to <code>group:&lt;name&gt;</code>; the server checks membership; every member's waiting poll is answered with it.</li>
+<li><b>Main design decision:</b> <b>one stored copy per group message</b>, not one per member. It has one server number; polls and catch-up return messages for every group the user is in; id-based de-duplication gives exactly-once; the client files it under the group, never in private chats.</li>
+<li><b>Known limits:</b> members fixed at creation (no add/remove/leave); no read receipts; a member sees the group's earlier history.</li>
+</ul>
+
+<h2>7. Performance evaluation</h2>
+<ul>
+<li><b>Setup for all three:</b> server and scripted phones (<code>tools/measure.mjs</code>, each with its own connection, using the same requests as the app) on one laptop over loopback, so <b>distance 0 m</b>: results isolate protocol and server cost, not radio delay. 64-byte messages; warm-up discarded; 50 ms between samples; one clock (no clock-skew error).</li>
+<li>Median = typical case, p95 = slow tail. Bars = median, thin line = p95.</li>
+</ul>
+
+<h3>Metric 1: HTTP vs HTTPS</h3>
+<div class="metric"><div>
+<ul><li>Setup: new connection = 30 fresh connections, each making one request; each message = 100 sends on an open connection, 4 phones connected.</li></ul>
+<table class="num"><tr><th>Median ms (n)</th><th>HTTP</th><th>HTTPS</th></tr>
+<tr><td>New connection (30)</td><td>2.10</td><td>6.28</td></tr>
+<tr><td>Each message (100)</td><td>3.08</td><td>3.55</td></tr>
+<tr><td>Each message, p95</td><td>5.03</td><td>6.18</td></tr></table>
+<ul><li>Opening an HTTPS connection takes about <b>3× longer</b> (+4.2 ms): the extra TLS round trip, the X25519 key exchange and the ECDSA signature check.</li>
+<li>After that, each message costs only <b>+0.47 ms</b>: AES-GCM on a few hundred bytes is cheap, and the connection is reused.</li></ul>
+</div><img src="m1.svg" alt="Median connect and message time, HTTP vs HTTPS"></div>
+
+<h3>Metric 2: delivery time, one-to-one vs group of 3 (extra feature)</h3>
+<div class="metric"><div>
+<ul><li>Setup: HTTPS, 60 samples each; time from send until the <i>last</i> recipient's long poll returns it (group: 2 other members).</li></ul>
+<table class="num"><tr><th>Mode</th><th>Median ms</th><th>Mean</th><th>p95</th><th>n</th></tr><tr><td>One-to-one</td><td>3.81</td><td>3.94</td><td>5.39</td><td>60</td></tr><tr><td>Group of 3</td><td>4.08</td><td>5.14</td><td>10.27</td><td>60</td></tr></table>
+<ul><li>A group message costs only <b>+0.27 ms</b> (median): stored once, and only the answers to the members' waiting polls are repeated.</li></ul>
+</div><img src="m2.svg" alt="Median delivery time one-to-one vs group"></div>
+
+<h3>Metric 3: round trip vs number of chatting clients</h3>
+<div class="metric"><div>
+<ul><li>Setup: HTTPS; 2, 4, 8 and 16 phones, each sending one message per second while also long-polling; 40 samples per run.</li></ul>
+<table class="num"><tr><th>Clients</th><th>Median ms</th><th>Mean</th><th>p95</th><th>n</th></tr><tr><td>2</td><td>3.44</td><td>3.91</td><td>7.09</td><td>40</td></tr><tr><td>4</td><td>3.23</td><td>3.48</td><td>5.40</td><td>40</td></tr><tr><td>8</td><td>3.35</td><td>3.37</td><td>5.04</td><td>40</td></tr><tr><td>16</td><td>3.17</td><td>3.31</td><td>4.93</td><td>40</td></tr></table>
+<ul><li>The median stays flat (3.2–3.4 ms): each request is handled independently and waiting polls cost no CPU. Occasional slow samples come from messages arriving together and waiting for the store's write, done one at a time to keep numbers in order.</li></ul>
+</div><img src="m3.svg" alt="Round trip median flat across 2-16 clients"></div>
+</body></html>
