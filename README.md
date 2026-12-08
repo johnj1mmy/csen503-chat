@@ -6,7 +6,8 @@ Each phone opens the chat as a web page served by the laptop. Nothing has to be 
 - **Two application-layer protocols: HTTP and HTTPS (TLS 1.3)**, switched with one setting. The whole chat runs on plain HTTP requests: a `POST` to send, an HTTP long poll to receive. No WebSocket or SignalR.
 - **Extra features:** **registration and persistent storage** (SQL Server database), and **group chat**.
 - **Reliable delivery:** no lost or duplicated messages, and missed messages appear by themselves after a phone reconnects.
-- **Live dashboard:** a server metrics page with a QR code for joining.
+- **Live dashboard:** a server metrics page with a QR code for joining, a 60-second throughput chart and the most active senders.
+- **Connection details:** each phone can see exactly how it is connected: protocol, TLS version, cipher suite, key exchange, certificate and live round trip.
 
 The design document is in [`docs/report.pdf`](docs/report.pdf).
 
@@ -114,6 +115,7 @@ server/
   Program.cs                        startup: HTTP/HTTPS setting, services, endpoints
   appsettings.json                  Transport (Http/Https), ports, SQL Server connection strings
   Protocols/Http/HttpChatEndpoints.cs  THE CHAT PROTOCOL: POST /api/messages, GET /api/poll, ...
+  Protocols/Http/ConnectionInfoEndpoints.cs  GET /api/connection (TLS details) + TLS connection log
   Security/TlsCertificates.cs       HTTPS: local certificate authority + server certificate
   Contracts/MessageContracts.cs     message formats
   Api/AccountApi.cs                 /api/register, /api/login, /api/me
@@ -134,14 +136,17 @@ client/
   index.html, css/                  chat page (login, chats, groups)
   js/chat.js                        UI, outbox, catch-up, de-duplication
   js/transport-http.js              the phone side of the HTTP chat protocol
+  js/connection-info.js             "Connection details" panel
   js/auth.js, js/groups.js, js/api.js
-  dashboard.html, js/dashboard.js   live metrics (fetched every second), network view, QR code
+  dashboard.html, js/dashboard.js   live metrics (fetched every second), 60 s chart, network view, QR code
   setup.html, js/setup.js           HTTPS: certificate install page for phones
   measure.html, js/measure.js       speed test that runs on a phone
   results.html, js/results.js       table of all speed tests, for the report
   js/lib/, fonts/                   QR code library and fonts (works without internet)
 tools/measure.mjs                   scripted measurements used in the report
 docs/report.pdf                     design document (report-source/ rebuilds it)
+docs/protocols.md                   HTTP vs HTTPS and the TLS 1.3 handshake, in short
+docs/groups-and-dashboard.md        group chat design and how each metric is calculated
 ```
 
 ---
