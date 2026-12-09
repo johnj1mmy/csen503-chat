@@ -16,6 +16,8 @@ The design document is in [`docs/report.pdf`](docs/report.pdf).
 ## Quick start: pull and run
 
 You need **Git**, the **.NET 8 SDK** or newer (`dotnet --version`), and **SQL Server** (below).
+to install write in terminal 
+winget install Microsoft.DotNet.SDK.8
 
 ### Windows (with Visual Studio)
 
