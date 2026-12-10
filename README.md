@@ -9,15 +9,18 @@ Each phone opens the chat as a web page served by the laptop. Nothing has to be 
 - **Live dashboard:** a server metrics page with a QR code for joining, a 60-second throughput chart and the most active senders.
 - **Connection details:** each phone can see exactly how it is connected: protocol, TLS version, cipher suite, key exchange, certificate and live round trip.
 
-**Report (design document):** [`docs/report (1).pdf`](docs/report%20(1).pdf)
+**Report (design document):** [`docs/report.pdf`](docs/report.pdf)
 
 ---
 
 ## Quick start: pull and run
 
 You need **Git**, the **.NET 8 SDK** or newer (`dotnet --version`), and **SQL Server** (below).
-to install write in terminal 
+To install the .NET 8 SDK on Windows, run this in a terminal:
+
+```bash
 winget install Microsoft.DotNet.SDK.8
+```
 
 ### Windows (with Visual Studio)
 
@@ -146,7 +149,7 @@ client/
   results.html, js/results.js       table of all speed tests, for the report
   js/lib/, fonts/                   QR code library and fonts (works without internet)
 tools/measure.mjs                   scripted measurements used in the report
-docs/report (1).pdf                 design document (report-source/ rebuilds it)
+docs/report.pdf                     design document (report-source/ rebuilds it)
 docs/protocols.md                   HTTP vs HTTPS and the TLS 1.3 handshake, in short
 docs/groups-and-dashboard.md        group chat design and how each metric is calculated
 ```
@@ -176,7 +179,7 @@ docs/groups-and-dashboard.md        group chat design and how each metric is cal
 | `GET /api/messages?after=N` | Catch-up after being offline. |
 | `POST /api/bye`, `POST /api/rtt` | Tab closing, and round-trip reports for the dashboard. |
 
-Full field-by-field details are in the [report](docs/report%20(1).pdf).
+Full field-by-field details are in the [report](docs/report.pdf).
 
 ---
 
